@@ -1,32 +1,18 @@
 import './App.css';
 import { Collection } from './collection';
 import { useState, useEffect } from "react";
-import { PhotosF } from './type';
+import { photoStore } from './store/photoStore';
+import { observer } from "mobx-react-lite";
 
-function App() {
-	const [isLoading, setIsLoading] = useState<boolean>(true)
-	const [collection, setcollection] = useState<PhotosF[]>([])
-	const [filteres, setFilteres] = useState<number>(0)
+const App = observer(() => {
 	const [value, setValue] = useState<string>('')
 	const [page, setPage] = useState<number>(1)
+	const store = photoStore;
 
 	useEffect(() => {
-		setIsLoading(true)
-		const category = filteres ? `cetegory=${filteres}` : '';
-		fetch(`https://6880dfedf1dcae717b63ce3a.mockapi.io/collections?page=${page}&limit=3&${category}`)
-			.then(res => res.json())
-			.then((json: PhotosF[]) => {
-				setcollection(json)
-			}).catch(err => {
-				console.warn(err)
-				alert('Ошибка')
-			})
-			.finally(() => setIsLoading(false))
-	}, [filteres, page])
-
-	const onChengeFilteres = (indx: number): void => {
-		setFilteres(indx)
-	}
+		store.setPage(page);
+		store.fetchPhotos();
+	}, [page, store.filteres]);
 
 	const filter = ['Все', 'Природа', 'Горы', 'Города', 'Путешествия по миру']
 
@@ -34,32 +20,39 @@ function App() {
 		<div className="App">
 			<h1>Моя коллекция фотографий</h1>
 			<div className='top'>
+
 				<ul className='tags'>
-					{filter.map((e, indx) => <li key={indx} onClick={() => onChengeFilteres(indx)} className={filteres === indx ? 'active' : ''}>{e}</li>)}
+					{filter.map((e, indx) => <li key={indx} onClick={() => store.onChengeFilteres(indx)} className={store.filteres === indx ? 'active' : ''}>{e}</li>)}
 				</ul>
-				<input value={value} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setValue(e.target.value)} className='searrch-input' placeholder='ввиедите текст'></input>
+
+				<input
+					value={value}
+					onChange={(e: React.ChangeEvent<HTMLInputElement>) => setValue(e.target.value)}
+					className='searrch-input'
+					placeholder='ввиедите текст'>
+				</input>
 			</div>
+
 			<div className='content'>
-				{isLoading ? <h2>Идет загрузка ....</h2> :
-					collection.filter((e) => e.name.toLowerCase().includes(value.toLowerCase()))
-						.map((obj, index) => (
+				{store.isLoading ? <h2>Идет загрузка ....</h2> :
+					store.collection.filter((e) => e.name.toLowerCase().includes(value.toLowerCase()))
+						.map((obj) => (
 							<Collection
 								name={obj.name}
 								images={obj.photos}
-								key={index}
+								key={obj.name}
 							/>
 						))
 				}
 
-
 			</div>
 			<ul className='pagination'>
 				{
-					[...Array(5)].map((_, i) => <li onClick={() => setPage(i + 1)} className={page === i + 1 ? 'active' : ''}>{i + 1}</li>)
+					[...Array(5)].map((_, i) => <li onClick={() => setPage(i + 1)} className={page === i + 1 ? 'active' : ''} key={i}>{i + 1}</li>)
 				}
 			</ul>
 		</div>
 	);
-}
+})
 
 export default App;
